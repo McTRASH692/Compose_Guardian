@@ -10,20 +10,25 @@ source /usr/local/bin/compose-guardian-notify.sh
 
 DRY_RUN=false
 [[ "${1:-}" == "--dry-run" ]] && DRY_RUN=true
+[ -f /etc/compose-guardian/guardian.env ] && source /etc/compose-guardian/guardian.env
 HOST_LABEL="$(hostname)"
-STORAGE_HOST="<STORAGE-HOST-IP>"
-BASE="/srv/backups/compose-guardian"
+STORAGE_NODE="${STORAGE_NODE:-$HOST_LABEL}"
+SSH_USER="${SSH_USER:-deploy}"
+STORAGE_NODE="${STORAGE_NODE:-$HOST_LABEL}"
+SSH_USER="${SSH_USER:-deploy}"
+STORAGE_HOST="${STORAGE_HOST:-127.0.0.1}"
+BASE="${BACKUP_BASE:-/srv/backups/compose-guardian}"
 KEEP_DAILY=7
 KEEP_WEEKLY=4
 TODAY="$(date +%F)"
 
 on_store() {
     local opts=(-o BatchMode=yes -o ConnectTimeout=10)
-    case "$HOST_LABEL" in
-        "${STORAGE_NODE:-node1}") bash -c "$1" ;;
-        *) sudo -u "${SSH_USER:-deploy}" ssh "${opts[@]}" -o StrictHostKeyChecking=accept-new "${SSH_USER:-deploy}@$STORAGE_HOST" "$1" ;;
-        *)     ssh "${opts[@]}" "${SSH_USER:-deploy}@$STORAGE_HOST" "$1" ;;
-    esac
+    if [ "$HOST_LABEL" = "$STORAGE_NODE" ] || [ "$STORAGE_HOST" = "127.0.0.1" ] || [ "$STORAGE_HOST" = "localhost" ]; then
+        bash -c "$1"
+    else
+        sudo -u "$SSH_USER" ssh "${opts[@]}" -o StrictHostKeyChecking=accept-new "${SSH_USER}@${STORAGE_HOST}" "$1"
+    fi
 }
 
 # Wait up to 5 minutes for a healthcheck to leave "starting"; prints the final state

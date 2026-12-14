@@ -8,11 +8,17 @@ DRY_RUN=false
 [[ "$*" == *"--dry-run"* ]] && DRY_RUN=true
 source /usr/local/bin/compose-guardian-notify.sh
 
+[ -f /etc/compose-guardian/guardian.env ] && source /etc/compose-guardian/guardian.env
 HOST_LABEL="$(hostname)"
-STORAGE_HOST="<STORAGE-HOST-IP>"
-BACKUP_DIR="/srv/backups/compose-guardian/latest/$HOST_LABEL"
-COMPOSE_ROOT="/opt/docker/compose_files"
-FAILED_DIR="/opt/docker/failed_updates"   # must stay outside COMPOSE_ROOT
+STORAGE_NODE="${STORAGE_NODE:-$HOST_LABEL}"
+SSH_USER="${SSH_USER:-deploy}"
+STORAGE_NODE="${STORAGE_NODE:-$HOST_LABEL}"
+SSH_USER="${SSH_USER:-deploy}"
+STORAGE_HOST="${STORAGE_HOST:-127.0.0.1}"
+BACKUP_BASE="${BACKUP_BASE:-/srv/backups/compose-guardian}"
+BACKUP_DIR="$BACKUP_BASE/latest/$HOST_LABEL"
+COMPOSE_ROOT="${COMPOSE_ROOT:-/opt/docker/compose_files}"
+FAILED_DIR="${FAILED_DIR:-/opt/docker/failed_updates}"   # must stay outside COMPOSE_ROOT
 VOLS=()                                        # named volumes of the stack being updated
 RUNNING=()
 DC_ARGS=()                                     # services running before the backup
@@ -20,11 +26,11 @@ DC_ARGS=()                                     # services running before the bac
 # Run a command on the backup host (locally when we are "${STORAGE_NODE:-node1}")
 on_store() {
     local opts=(-o BatchMode=yes -o ConnectTimeout=10)
-    case "$HOST_LABEL" in
-        "${STORAGE_NODE:-node1}") bash -c "$1" ;;
-        *) sudo -u "${SSH_USER:-deploy}" ssh "${opts[@]}" -o StrictHostKeyChecking=accept-new "${SSH_USER:-deploy}@$STORAGE_HOST" "$1" ;;
-        *)     ssh "${opts[@]}" "${SSH_USER:-deploy}@$STORAGE_HOST" "$1" ;;
-    esac
+    if [ "$HOST_LABEL" = "$STORAGE_NODE" ] || [ "$STORAGE_HOST" = "127.0.0.1" ] || [ "$STORAGE_HOST" = "localhost" ]; then
+        bash -c "$1"
+    else
+        sudo -u "$SSH_USER" ssh "${opts[@]}" -o StrictHostKeyChecking=accept-new "${SSH_USER}@${STORAGE_HOST}" "$1"
+    fi
 }
 
 # Stacks with encrypted env files must be started through dc-age

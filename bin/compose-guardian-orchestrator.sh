@@ -5,13 +5,16 @@ set -euo pipefail
 source /usr/local/bin/compose-guardian-notify.sh
 
 NODES_FILE="/etc/compose-guardian/nodes.conf"
-STORAGE_HOST="<STORAGE-HOST-IP>"
+[ -f /etc/compose-guardian/guardian.env ] && source /etc/compose-guardian/guardian.env
+STORAGE_HOST="${STORAGE_HOST:-127.0.0.1}"
+STORAGE_NODE="${STORAGE_NODE:-$(hostname)}"
+SSH_USER="${SSH_USER:-deploy}"
 
 load_nodes() {
     if [ -f "$NODES_FILE" ]; then
         mapfile -t NODES < <(grep -Ev '^\s*(#|$)' "$NODES_FILE")
     else
-        NODES=("node1" "node2" "node3")
+        NODES=("$(hostname)")
     fi
 }
 
@@ -42,7 +45,7 @@ add_node() {
     echo "3. Deploying homelab scripts & Matrix config to $target..."
     local tmp_env="/tmp/homelab-notify.env.$$"
     sudo cp /etc/compose-guardian/notify.env "$tmp_env" && sudo chown "${SUDO_USER:-$USER}:${SUDO_USER:-$USER}" "$tmp_env"
-    scp -q /usr/local/bin/compose-guardian-backup.sh /usr/local/bin/compose-guardian-update.sh /usr/local/bin/check-image-update.py /usr/local/bin/compose-guardian-notify.sh "$tmp_env" "${SSH_USER:-deploy}@$target:/tmp/"
+    scp -q /usr/local/bin/compose-guardian-backup.sh /usr/local/bin/compose-guardian-update.sh /usr/local/bin/check-image-update.py /usr/local/bin/compose-guardian-notify.sh compose-guardian-configure.sh compose-guardian-restore.sh "$tmp_env" "${SSH_USER:-deploy}@$target:/tmp/"
     rm -f "$tmp_env"
 
     ssh -o BatchMode=yes "${SSH_USER:-deploy}@$target" '
@@ -50,8 +53,12 @@ add_node() {
         sudo install -o root -g root -m 755 /tmp/compose-guardian-update.sh /usr/local/bin/compose-guardian-update.sh &&
         sudo install -o root -g root -m 755 /tmp/check-image-update.py /usr/local/bin/check-image-update.py &&
         sudo install -o root -g root -m 755 /tmp/compose-guardian-notify.sh /usr/local/bin/compose-guardian-notify.sh &&
+        sudo install -o root -g root -m 755 /tmp/compose-guardian-configure.sh /usr/local/bin/compose-guardian-configure.sh &&
+        sudo install -o root -g root -m 755 /tmp/compose-guardian-restore.sh /usr/local/bin/compose-guardian-restore.sh &&
+        sudo install -o root -g root -m 755 /tmp/compose-guardian-configure.sh /usr/local/bin/compose-guardian-configure.sh &&
+        sudo install -o root -g root -m 755 /tmp/compose-guardian-restore.sh /usr/local/bin/compose-guardian-restore.sh &&
         sudo install -o root -g root -m 600 /tmp/homelab-notify.env.* /etc/compose-guardian/notify.env &&
-        rm -f /tmp/compose-guardian-backup.sh /tmp/compose-guardian-update.sh /tmp/check-image-update.py /tmp/compose-guardian-notify.sh /tmp/homelab-notify.env.*
+        rm -f /tmp/compose-guardian-backup.sh /tmp/compose-guardian-update.sh /tmp/check-image-update.py /tmp/compose-guardian-notify.sh /tmp/compose-guardian-configure.sh /tmp/compose-guardian-restore.sh /tmp/compose-guardian-configure.sh /tmp/compose-guardian-restore.sh /tmp/homelab-notify.env.*
     '
 
     echo "4. Registering $target in $NODES_FILE..."
@@ -89,7 +96,7 @@ run_node() {
     local node="$1"
     local mode="$2"
     local out_file="$TMP_DIR/${node}_${mode}.log"
-    if [ "$node" = "${STORAGE_NODE:-node1}" ]; then
+    if [ "$node" = "$STORAGE_NODE" ] || [ "$STORAGE_HOST" = "127.0.0.1" ] || [ "$STORAGE_HOST" = "localhost" ]; then
         sudo /usr/local/bin/compose-guardian-update.sh "$mode" --quiet $DRY_FLAG > "$out_file" 2>&1 || true
     else
         sudo -u "${SSH_USER:-deploy}" ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=15 "${SSH_USER:-deploy}@$node" "sudo /usr/local/bin/compose-guardian-update.sh $mode --quiet $DRY_FLAG" > "$out_file" 2>&1 || true
@@ -99,7 +106,7 @@ run_node() {
 run_backup() {
     local node="$1"
     local out_file="$TMP_DIR/${node}_backup.log"
-    if [ "$node" = "${STORAGE_NODE:-node1}" ]; then
+    if [ "$node" = "$STORAGE_NODE" ] || [ "$STORAGE_HOST" = "127.0.0.1" ] || [ "$STORAGE_HOST" = "localhost" ]; then
         sudo /usr/local/bin/compose-guardian-backup.sh $DRY_FLAG > "$out_file" 2>&1 || true
     else
         sudo -u "${SSH_USER:-deploy}" ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=15 "${SSH_USER:-deploy}@$node" "sudo /usr/local/bin/compose-guardian-backup.sh $DRY_FLAG" > "$out_file" 2>&1 || true
