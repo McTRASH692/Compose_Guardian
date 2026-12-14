@@ -21,7 +21,7 @@ Standard container auto-updaters pull and restart images blindly—meaning a bro
 
 ## Repository Layout
 ```text
-compose-guardian/
+Compose_Guardian/
 ├── bin/
 │   ├── compose-guardian-orchestrator.sh   # Central multi-host coordinator & node onboarding CLI
 │   ├── compose-guardian-update.sh         # Per-host cold backup, image update, verification & rollback
@@ -39,7 +39,7 @@ compose-guardian/
 1. **Install on your primary controller / storage host:**
    ```bash
    git clone https://github.com/McTRASH692/Compose_Guardian
-   cd compose-guardian
+   cd Compose_Guardian
    sudo ./install.sh
    ```
 
