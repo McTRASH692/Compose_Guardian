@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Local secrets & environment files
+*.env
+!*.env.example
+config/nodes.conf
+!config/nodes.conf.example
+
+# Temporary & OS files
+*.log
+*.tar.gz
+*.partial
+.DS_Store
+__pycache__/
+*.py[cod]

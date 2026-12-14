@@ -1,0 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copy to /etc/compose-guardian/nodes.conf
+# List one SSH-accessible Docker host per line
+node1
+node2
+node3
