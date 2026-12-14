@@ -38,7 +38,7 @@ compose-guardian/
 
 1. **Install on your primary controller / storage host:**
    ```bash
-   git clone <INSERT-YOUR-REPO-URL-HERE>
+   git clone https://github.com/McTRASH692/Compose_Guardian
    cd compose-guardian
    sudo ./install.sh
    ```
