@@ -72,9 +72,6 @@ compose-guardian-orchestrator.sh --remove-node HOST # Unregister a node (keeps e
 compose-guardian-orchestrator.sh --list-nodes       # List registered nodes
 ```
 
-## License
-This project is licensed under the **GNU General Public License v3.0 (GPLv3)** — see the [LICENSE](LICENSE) file for details. Any derivative work or redistribution must remain open source under GPLv3.
-
 ## Single-Node & Interactive Setup
 - **Single-Node Default:** Running `sudo ./install.sh` automatically sets `STORAGE_NODE` and `nodes.conf` to the local hostname so Compose Guardian runs locally without SSH.
 - **Interactive Wizard:** Run `sudo ./install.sh --interactive` (or `sudo compose-guardian-configure.sh`) to configure `guardian.env` and `notify.env` via prompts.
@@ -83,3 +80,6 @@ This project is licensed under the **GNU General Public License v3.0 (GPLv3)** �
 - **List Snapshots:** `sudo compose-guardian-restore.sh --list`
 - **Restore Stack:** `sudo compose-guardian-restore.sh <stack> [latest|daily|weekly] [YYYY-MM-DD]`
 - **Systemd Timer:** Copy `systemd/compose-guardian.{service,timer}` to `/etc/systemd/system/` and run `systemctl enable --now compose-guardian.timer`.
+
+## License
+This project is licensed under the **GNU General Public License v3.0 (GPLv3)** — see the [LICENSE](LICENSE) file for details. Any derivative work or redistribution must remain open source under GPLv3.
